@@ -1,0 +1,68 @@
+services:
+  usuarios-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: usuarios
+      POSTGRES_USER: mtickets
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD en el archivo .env}
+    volumes:
+      - usuarios-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mtickets -d usuarios"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  tickets-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: tickets
+      POSTGRES_USER: mtickets
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD en el archivo .env}
+    volumes:
+      - tickets-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mtickets -d tickets"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  usuarios-service:
+    build: ./usuarios-service
+    ports:
+      - "8081:8081"
+    environment:
+      DB_URL: jdbc:postgresql://usuarios-db:5432/usuarios
+      DB_USER: mtickets
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET en el archivo .env}
+      JWT_HORAS: ${JWT_HORAS:-8}
+      APP_SEED: ${APP_SEED:-true}
+      RECUPERACION_DEMO: ${RECUPERACION_DEMO:-true}
+    depends_on:
+      usuarios-db:
+        condition: service_healthy
+
+  tickets-service:
+    build: ./tickets-service
+    ports:
+      - "8082:8082"
+    environment:
+      DB_URL: jdbc:postgresql://tickets-db:5432/tickets
+      DB_USER: mtickets
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      USUARIOS_URL: http://usuarios-service:8081
+      STORAGE_DIR: /data/uploads
+    volumes:
+      - tickets-uploads:/data/uploads
+    depends_on:
+      tickets-db:
+        condition: service_healthy
+      usuarios-service:
+        condition: service_started
+
+volumes:
+  usuarios-data:
+  tickets-data:
+  tickets-uploads:

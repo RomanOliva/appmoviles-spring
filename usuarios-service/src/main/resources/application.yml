@@ -1,0 +1,32 @@
+server:
+  port: ${PORT:8081}
+
+spring:
+  application:
+    name: usuarios-service
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:usuarios;DB_CLOSE_DELAY=-1}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      minimum-idle: 0
+      max-lifetime: ${DB_MAX_LIFETIME_MS:240000}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${DDL_AUTO:update}
+
+app:
+  seed: ${APP_SEED:true}
+  recuperacion:
+    mostrar-codigo: ${RECUPERACION_DEMO:true}
+  jwt:
+    secret: ${JWT_SECRET}
+    horas: ${JWT_HORAS:8}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
